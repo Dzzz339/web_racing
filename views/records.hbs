@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <h1>Таблица рекордов</h1>
+      <p class="subtitle">Большое кольцо НГТУ ({{mainTrack.lengthMeters}} м)</p>
+    </div>
+    <div class="top-status">
+      <a href="/" class="btn btn-primary btn-sm">Назад к игре</a>
+    </div>
+  </header>
+
+  <main class="records-container">
+    <p class="records-summary">
+      Всего заездов: <strong>{{stats.totalRaces}}</strong> | Записей круга: <strong>{{stats.totalRecords}}</strong>
+    </p>
+
+    <section class="panel">
+      <h2 class="panel-title">Лучшие круги</h2>
+      {{#if records.length}}
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Игрок</th>
+                <th>Лучший круг</th>
+                <th>Время заезда</th>
+                <th>Кругов</th>
+                <th>Дата</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each records}}
+                <tr data-record-id="{{this.id}}">
+                  <td>{{inc @index}}</td>
+                  <td>
+                    <span class="color-dot" style="background: {{this.car_color}}"></span>
+                    {{this.player_name}}
+                  </td>
+                  <td class="mono accent-text">{{formatMs this.best_lap_ms}}</td>
+                  <td class="mono">{{formatMs this.total_time_ms}}</td>
+                  <td>{{this.laps}}</td>
+                  <td class="muted">{{this.created_at}}</td>
+                  <td>
+                    <button class="btn btn-danger btn-xs delete-record-btn" data-id="{{this.id}}" type="button">Удалить</button>
+                  </td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">Рекордов пока нет.</div>
+      {{/if}}
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <h2 class="panel-title">История заездов</h2>
+      {{#if recentRaces.length}}
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Комната</th>
+                <th>Победитель</th>
+                <th>Время</th>
+                <th>Игроков</th>
+                <th>Кругов</th>
+                <th>Дата</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each recentRaces}}
+                <tr>
+                  <td>{{this.room_name}}</td>
+                  <td><strong>{{this.winner_name}}</strong></td>
+                  <td class="mono">{{formatMs this.winner_time_ms}}</td>
+                  <td>{{this.players_count}}</td>
+                  <td>{{this.laps}}</td>
+                  <td class="muted">{{this.created_at}}</td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">Заездов пока не было.</div>
+      {{/if}}
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll('.delete-record-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        if (!confirm('Удалить запись?')) return;
+        const resp = await fetch(`/api/leaderboard/${id}`, { method: 'DELETE' });
+        if (resp.ok) {
+          const row = btn.closest('tr');
+          if (row) row.remove();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="topBar" class="top-bar">
+    <div class="brand">
+      <h1>Гонки по кампусу НГТУ</h1>
+      <p class="subtitle">Большое кольцо ({{mainTrack.lengthMeters}} м)</p>
+    </div>
+
+    <div class="top-status">
+      <span class="lan-text">Сеть: <code id="lanUrlCode">{{lanUrl}}</code></span>
+      <span id="wsBadge" class="status-badge offline">
+        <span class="dot"></span>
+        <span id="wsStatusText">Подключение...</span>
+      </span>
+      <span>Пинг: <strong id="headerPing">—</strong> мс</span>
+      <a href="/records" class="btn btn-secondary btn-sm">Рекорды</a>
+    </div>
+  </header>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Экран 1: Список комнат -->
+  <main id="screenBrowser" class="screen active">
+    <div class="browser-grid">
+      <section class="panel">
+        <h2 class="panel-title">Игрок</h2>
+        <div class="form-group">
+          <label for="playerNameInput">Имя</label>
+          <input id="playerNameInput" type="text" maxlength="18" value="Игрок">
+        </div>
+        <div class="form-group">
+          <label>Цвет машины</label>
+          <div id="profileColorPicker" class="color-picker"></div>
+        </div>
+
+        <hr class="divider">
+
+        <h2 class="panel-title">Новая комната</h2>
+        <form id="createRoomForm">
+          <div class="form-group">
+            <label for="roomNameInput">Название</label>
+            <input id="roomNameInput" type="text" maxlength="32" value="Заезд НГТУ">
+          </div>
+
+          <div class="track-preview-box">
+            <div class="track-badge-row">
+              <strong>Большое кольцо НГТУ</strong>
+              <span class="muted">{{mainTrack.lengthMeters}} м</span>
+            </div>
+            <canvas id="browserTrackPreview" width="300" height="300"></canvas>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lapsInput">Кругов</label>
+              <input id="lapsInput" type="number" min="1" max="10" value="2">
+            </div>
+            <div class="form-group">
+              <label for="maxPlayersInput">Макс. игроков</label>
+              <input id="maxPlayersInput" type="number" min="2" max="8" value="6">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Создать комнату</button>
+        </form>
+      </section>
+
+      <div class="right-column">
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Комнаты</h2>
+            <button id="refreshRoomsBtn" class="btn btn-secondary btn-sm" type="button">Обновить</button>
+          </div>
+          <div id="roomsList" class="rooms-list">
+            <div class="empty-state">Загрузка...</div>
+          </div>
+        </section>
+
+        <div class="bottom-cards">
+          <section class="panel">
+            <h3 class="panel-title">Управление</h3>
+            <ul class="controls-list">
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или стрелки — движение</li>
+              <li><kbd>Shift</kbd> — ускорение (нитро)</li>
+              <li><kbd>Пробел</kbd> — ручной тормоз / дрифт</li>
+              <li><kbd>R</kbd> — вернуться на дорогу</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Лучшие круги</h3>
+              <a href="/records" class="link-accent">Все записи</a>
+            </div>
+            <div id="miniLeaderboard" class="mini-leaderboard">
+              <div class="empty-state small">Записей пока нет</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Экран 2: Комната ожидания -->
+  <main id="screenRoom" class="screen">
+    <div class="room-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="roomTitle" class="panel-title">Комната</h2>
+            <p id="roomMeta" class="subtitle-sm">—</p>
+          </div>
+          <button id="leaveRoomBtn" class="btn btn-danger btn-sm" type="button">Выйти</button>
+        </div>
+
+        <div class="room-preview-row">
+          <canvas id="roomTrackPreview" width="300" height="300"></canvas>
+          <div>
+            <div class="form-group">
+              <label>Трасса</label>
+              <div class="static-field">Большое кольцо НГТУ ({{mainTrack.lengthMeters}} м)</div>
+            </div>
+            <div class="form-group">
+              <label for="roomLapsInput">Кругов</label>
+              <input id="roomLapsInput" type="number" min="1" max="10" value="2">
+            </div>
+            <div class="form-group">
+              <label>Цвет машины</label>
+              <div id="roomColorPicker" class="color-picker"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-header" style="margin-top: 14px;">
+          <h3 class="panel-title">Участники (<span id="roomPlayersCount">0/6</span>)</h3>
+          <div id="hostBotControls" class="btn-group">
+            <button id="addBotBtn" class="btn btn-secondary btn-sm" type="button">+ Бот</button>
+            <button id="removeBotBtn" class="btn btn-secondary btn-sm" type="button">- Бот</button>
+          </div>
+        </div>
+        <div id="playersList" class="players-list"></div>
+
+        <div class="room-actions">
+          <button id="readyBtn" class="btn btn-secondary" type="button">Готов</button>
+          <button id="startRaceBtn" class="btn btn-primary btn-lg" type="button">Начать заезд</button>
+        </div>
+      </section>
+
+      <section class="panel chat-panel">
+        <h2 class="panel-title">Чат</h2>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" maxlength="160" placeholder="Сообщение..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Экран 3: Гонка -->
+  <main id="screenRace" class="screen race-screen">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud hud-top-left">
+      <div class="hud-card">
+        <span class="hud-label">Место</span>
+        <div class="hud-big"><span id="hudRank">1</span><span class="hud-sub">/<span id="hudTotalCars">1</span></span></div>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Круг</span>
+        <div class="hud-big"><span id="hudLap">1</span><span class="hud-sub">/<span id="hudTotalLaps">2</span></span></div>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Время</span>
+        <div id="hudTimer" class="hud-mono">00:00.000</div>
+        <div class="hud-best">Лучший: <span id="hudBestLap">—</span></div>
+      </div>
+    </div>
+
+    <div class="hud hud-top-right">
+      <div class="hud-toolbar">
+        <span class="hud-net">Пинг: <strong id="hudPing">—</strong> мс | <strong id="hudFps">60</strong> FPS</span>
+        <button id="muteBtn" class="btn-hud" type="button">Звук: вкл</button>
+        <button id="resetCarBtn" class="btn-hud" type="button">Сброс (R)</button>
+        <button id="exitRaceBtn" class="btn-hud danger" type="button">Выйти</button>
+      </div>
+      <div id="hudLeaderboard" class="hud-leaderboard"></div>
+    </div>
+
+    <div class="hud hud-bottom-left">
+      <div class="speedo-card">
+        <div class="speedo-val"><span id="hudSpeed">0</span> <small>км/ч</small></div>
+        <div class="nitro-row">
+          <span class="nitro-label">Нитро</span>
+          <div class="nitro-bar-bg">
+            <div id="hudNitroFill" class="nitro-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+        <div id="hudSurface" class="surface-badge asphalt">Асфальт</div>
+      </div>
+    </div>
+
+    <div id="countdownOverlay" class="center-overlay hidden">
+      <div id="countdownText" class="countdown-text">3</div>
+    </div>
+
+    <div id="wrongWayBanner" class="wrong-way hidden">Неверное направление (нажмите R)</div>
+    <div id="raceBanner" class="race-banner hidden"></div>
+
+    <div id="touchControls" class="touch-controls">
+      <div class="touch-left">
+        <button data-key="left" type="button">Лево</button>
+        <button data-key="right" type="button">Право</button>
+      </div>
+      <div class="touch-right">
+        <button data-key="drift" type="button">Дрифт</button>
+        <button data-key="boost" type="button">Нитро</button>
+        <button data-key="down" type="button">Торм</button>
+        <button data-key="up" type="button">Газ</button>
+      </div>
+    </div>
+
+    <div id="finishOverlay" class="finish-overlay hidden">
+      <div class="finish-card">
+        <h2>Заезд завершён</h2>
+        <p id="finishSubtitle" class="subtitle-sm">Результаты сохранены</p>
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Игрок</th>
+              <th>Общее время</th>
+              <th>Лучший круг</th>
+            </tr>
+          </thead>
+          <tbody id="finishResultsBody"></tbody>
+        </table>
+        <div class="finish-actions">
+          <button id="rematchBtn" class="btn btn-primary" type="button">Заново</button>
+          <button id="backToRoomBtn" class="btn btn-secondary" type="button">В комнату</button>
+          <a href="/records" target="_blank" class="btn btn-secondary">Рекорды</a>
+          <button id="finishLeaveBtn" class="btn btn-danger" type="button">Выйти</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/shared/tracks.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/network.js"></script>
+  <script src="/js/input.js"></script>
+  <script src="/js/renderer.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>
